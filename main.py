@@ -15,6 +15,7 @@ class MyHandler(FileSystemEventHandler):
         if not os.path.exists(self.dst):
             os.mkdir(self.dst)
         self.e_to_ignore=[]
+        self.m_to_ignore=[]
         
     def _verif(self,path):
         path = os.path.relpath(path,self.src)
@@ -24,8 +25,8 @@ class MyHandler(FileSystemEventHandler):
     def on_modified(self, event):
         if event.is_directory:
             return
-        src_path=self._verif(event.src_path)
-        if not src_path:
+        path=self._verif(event.src_path)
+        if not path:
             return
         
         ttnow=time.time()
@@ -35,43 +36,61 @@ class MyHandler(FileSystemEventHandler):
             if ttnow-tt>1:
                 continue
             new_e_to_ignore.append((tt,path))
-            if path==src_path:
+            if path==path:
                 ignore=True
         if ignore:
-            print(src_path,"ignored")
+            print(path,"e ignored")
             return
-        print(src_path)
-        new_e_to_ignore.append((ttnow,src_path))
+        new_e_to_ignore.append((ttnow,path))
         self.e_to_ignore = new_e_to_ignore
         
-        self.add(event.src_path,"e") # e like edited
+        self.add(repr(path),"e",ttnow) # e like edited
     def on_created(self, event):
-        src_path=self._verif(event.src_path)
-        if not src_path:
+        path=self._verif(event.src_path)
+        if not path:
             return
-        self.add(event.src_path,"c")
+        self.add(repr(path),"c",time.time())
 
     def on_deleted(self, event):
-        src_path=self._verif(event.src_path)
-        if not src_path:
+        path=self._verif(event.src_path)
+        if not path:
             return
-        self.add(event.src_path,"d")
+        self.add(repr(path),"d",time.time())
         
     def on_moved(self, event):
-        src_path=self._verif(event.src_path)
-        if not src_path:
+        path=self._verif(event.src_path)
+        if not path:
             return
-        self.add(event.src_path,"m")
         
-    def add(self,path,action_type):
-
-        now = datetime.datetime.now().replace(microsecond=0)
+        ttnow=time.time()
+        
+        if event.is_directory:
+            self.m_to_ignore.append((ttnow,path))
+        else:
+            new_m_to_ignore=[]
+            ignore=False
+            for tt,dir in self.m_to_ignore:
+                if ttnow-tt>1:
+                    continue
+                new_m_to_ignore.append((tt,dir))
+                if path.startswith(dir):
+                    ignore=True
+            if ignore:
+                print(path,"m ignored")
+                return
+        
+        #dst_path = event.dest_path
+        self.add(event.src_path,"m",ttnow)
+        
+    def add(self,path,action_type,ttnow):
+        print(action_type,path)
+        now = datetime.datetime.fromtimestamp(ttnow).replace(microsecond=0)
         file = os.path.join(self.dst,f"{now.date()}.csv")
         if not os.path.exists(file):
             with open(file,"x") as f:
-                f.write("Time,Item,Type\n")
+                f.write("Time,ActionType,Path,NewPath\n")
         with open(file,"a") as f:
-            f.write(f"{now.time()},{path},{action_type}\n")
+            f.write(f"{now.time()},{action_type},{path}\n")
             
     def start(self,input_to_stop=True):
         self.observer = Observer()
