@@ -28,38 +28,40 @@ class MyHandler(FileSystemEventHandler):
         path=self._verif(event.src_path)
         if not path:
             return
-        
+        #print(event.src_path)
         ttnow=time.time()
         new_e_to_ignore=[]
         ignore=False
-        for tt,path in self.e_to_ignore:
+        for tt,path_to_ignore in self.e_to_ignore:
             if ttnow-tt>1:
                 continue
-            new_e_to_ignore.append((tt,path))
-            if path==path:
+            new_e_to_ignore.append((tt,path_to_ignore))
+            if path==path_to_ignore:
                 ignore=True
+        self.e_to_ignore = new_e_to_ignore
         if ignore:
             print(path,"e ignored")
             return
         new_e_to_ignore.append((ttnow,path))
-        self.e_to_ignore = new_e_to_ignore
         
-        self.add(repr(path),"e",ttnow) # e like edited
+        
+        self.add(path,"e",ttnow) # e like edited
     def on_created(self, event):
         path=self._verif(event.src_path)
         if not path:
             return
-        self.add(repr(path),"c",time.time())
+        self.add(path,"c",time.time())
 
     def on_deleted(self, event):
         path=self._verif(event.src_path)
         if not path:
             return
-        self.add(repr(path),"d",time.time())
+        self.add(path,"d",time.time())
         
     def on_moved(self, event):
         path=self._verif(event.src_path)
-        if not path:
+        dstpath=self._verif(event.dest_path)
+        if not (path and dstpath):
             return
         
         ttnow=time.time()
@@ -69,18 +71,19 @@ class MyHandler(FileSystemEventHandler):
         else:
             new_m_to_ignore=[]
             ignore=False
-            for tt,dir in self.m_to_ignore:
+            for tt,dir_to_ignore in self.m_to_ignore:
                 if ttnow-tt>1:
                     continue
-                new_m_to_ignore.append((tt,dir))
-                if path.startswith(dir):
+                new_m_to_ignore.append((tt,dir_to_ignore))
+                if path.startswith(dir_to_ignore):
                     ignore=True
+            self.m_to_ignore=new_m_to_ignore
             if ignore:
                 print(path,"m ignored")
                 return
         
         #dst_path = event.dest_path
-        self.add(event.src_path,"m",ttnow)
+        self.add(f"{path},{dstpath}","m",ttnow)
         
     def add(self,path,action_type,ttnow):
         print(action_type,path)
