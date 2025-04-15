@@ -1,4 +1,4 @@
-from re import A
+
 import time
 import os
 import datetime
@@ -6,7 +6,7 @@ from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
 
-class MyHandler(FileSystemEventHandler):
+class HistoryFiles(FileSystemEventHandler):
 
     def __init__(self,src,dst):
         self.src=src
@@ -116,4 +116,3 @@ class MyHandler(FileSystemEventHandler):
         self.observer.stop()
         
 
-MyHandler(".","history").start()
