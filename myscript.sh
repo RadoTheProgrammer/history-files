@@ -2,5 +2,5 @@
 
 from main import HistoryFiles
 HistoryFiles(
-    "/Users/alain/Library/CloudStorage/OneDrive-EducationVaud",
-    "/Users/alain/Library/CloudStorage/OneDrive-EducationVaud/coding/history-files/history-files-onedrive").start()
+    "C:\\Users\\rrrad\\OneDrive - Education Vaud",
+    r"history-files-onedrive").start()r

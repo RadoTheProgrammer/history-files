@@ -99,7 +99,7 @@ observer.schedule(event_handler, "a", recursive=True)
 
 # Start the observer
 observer.start()
-
+print("observer started")
 try:
     while True:
         time.sleep(1)  # Keeps the program running
