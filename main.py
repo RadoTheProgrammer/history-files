@@ -121,15 +121,15 @@ class HistoryFiles(FileSystemEventHandler):
         df = pd.read_csv(self.dst)
         
         
-        final_df = pd.DataFrame(columns=["DateTime","ActionType","Path","NewPath"])
+        
         to_concat = []
+        final_df = pd.DataFrame(columns=["DateTime","ActionType","Path","NewPath"])
         while True:
             df_moved = df[df["NewPath"]==path]
             if not df_moved.empty:
                 moved = df_moved.iloc[-1]
     
                 idx = moved.name
-                final_df.loc[len(final_df)] = moved
 
             else:
                 idx = 0
@@ -137,10 +137,11 @@ class HistoryFiles(FileSystemEventHandler):
             df_select = df.loc[idx:]
             df = df.loc[:idx]
             df_select = df_select[df_select["Path"].str.startswith(path)]
-            final_df = pd.concat([final_df,df_select],ignore_index=True)
+            final_df = pd.concat([df_select,final_df])
             if idx:
                 path = moved["Path"]
             else:
+
                 return final_df
         
 
