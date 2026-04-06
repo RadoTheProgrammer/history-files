@@ -4,7 +4,7 @@ import os
 import datetime
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
-
+import pandas as pd
 
 class HistoryFiles(FileSystemEventHandler):
 
@@ -12,11 +12,14 @@ class HistoryFiles(FileSystemEventHandler):
         self.src=src
         self.dst=dst
         self.reldst=os.path.relpath(self.dst,self.src)
-        if not os.path.exists(self.dst):
-            os.mkdir(self.dst)
+
         self.e_to_ignore=[]
         self.m_to_ignore=[]
         
+        if not os.path.exists(self.dst):
+            with open(self.dst,"x") as f:
+                f.write("DateTime,ActionType,Path,NewPath\n")
+
     def _verif(self,path):
         path = os.path.relpath(path,self.src)
         if path.startswith(self.reldst):
@@ -47,6 +50,7 @@ class HistoryFiles(FileSystemEventHandler):
         
         self.add(path,"e",ttnow) # e like edited
     def on_created(self, event):
+        print("SSS")
         path=self._verif(event.src_path)
         if not path:
             return
@@ -89,11 +93,9 @@ class HistoryFiles(FileSystemEventHandler):
         print(action_type,path)
         now = datetime.datetime.fromtimestamp(ttnow).replace(microsecond=0)
         file = os.path.join(self.dst,f"{now.date()}.csv")
-        if not os.path.exists(file):
-            with open(file,"x") as f:
-                f.write("Time,ActionType,Path,NewPath\n")
-        with open(file,"a") as f:
-            f.write(f"{now.time()},{action_type},{path}\n")
+
+        with open(self.dst,"a") as f:
+            f.write(f"{now},{action_type},{path}\n")
             
     def start(self,input_to_stop=True):
         self.observer = Observer()
@@ -114,5 +116,31 @@ class HistoryFiles(FileSystemEventHandler):
             
     def stop(self):
         self.observer.stop()
+
+    def read(self,path):
+        df = pd.read_csv(self.dst)
+        
+        
+        final_df = pd.DataFrame(columns=["DateTime","ActionType","Path","NewPath"])
+        to_concat = []
+        while True:
+            df_moved = df[df["NewPath"]==path]
+            if not df_moved.empty:
+                moved = df_moved.iloc[-1]
+    
+                idx = moved.name
+                final_df.loc[len(final_df)] = moved
+
+            else:
+                idx = 0
+            print(idx)
+            df_select = df.loc[idx:]
+            df = df.loc[:idx]
+            df_select = df_select[df_select["Path"].str.startswith(path)]
+            final_df = pd.concat([final_df,df_select],ignore_index=True)
+            if idx:
+                path = moved["Path"]
+            else:
+                return final_df
         
 

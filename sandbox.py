@@ -1,4 +1,6 @@
 from main import HistoryFiles
-HistoryFiles(
-    "C:\\Users\\rrrad\\OneDrive - Education Vaud",
-    r"history-files-onedrive").start()
+hf = HistoryFiles(".","history-files.csv")
+df = hf.read("hellowll")
+print(df)
+
+while True:pass
